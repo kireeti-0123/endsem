@@ -1,0 +1,112 @@
+import React, { useReducer, useState } from "react";
+
+const initialStudents = [
+  { id: 1, name: "Ram", present: false },
+  { id: 2, name: "Sita", present: false },
+  { id: 3, name: "Ravi", present: false },
+];
+
+// Reducer function
+function attendanceReducer(state, action) {
+  switch (action.type) {
+    case "TOGGLE_ATTENDANCE": {
+      return state.map((student) =>
+        student.id === action.payload.id
+          ? { ...student, present: !student.present }
+          : student
+      );
+    }
+
+    case "RESET_DAY": {
+      return state.map((student) => ({ ...student, present: false }));
+    }
+
+    case "ADD_STUDENT": {
+      const newStudent = {
+        id: Date.now(),
+        name: action.payload.name,
+        present: false,
+      };
+      return [...state, newStudent];
+    }
+
+    default:
+      return state;
+  }
+}
+
+export default function AttendanceTracker() {
+  const [students, dispatch] = useReducer(attendanceReducer, initialStudents);
+  const [newName, setNewName] = useState("");
+
+  const totalPresent = students.filter((s) => s.present).length;
+
+  const handleAddStudent = (e) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    dispatch({ type: "ADD_STUDENT", payload: { name: newName.trim() } });
+    setNewName("");
+  };
+
+  return (
+    <div style={{ maxWidth: 400, margin: "20px auto", fontFamily: "sans-serif" }}>
+      <h2>Student Attendance Tracker</h2>
+
+      {/* Add student form */}
+      <form onSubmit={handleAddStudent} style={{ marginBottom: 16 }}>
+        <input
+          type="text"
+          placeholder="Enter student name"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          style={{ padding: 4, width: "70%" }}
+        />
+        <button type="submit" style={{ marginLeft: 8, padding: "4px 8px" }}>
+          Add
+        </button>
+      </form>
+
+      {/* Attendance list */}
+      <ul style={{ listStyle: "none", padding: 0 }}>
+        {students.map((student) => (
+          <li
+            key={student.id}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              marginBottom: 8,
+              padding: "4px 8px",
+              border: "1px solid #ccc",
+              borderRadius: 4,
+            }}
+          >
+            <span>
+              {student.name}{" "}
+              <strong>({student.present ? "Present" : "Absent"})</strong>
+            </span>
+            <button
+              onClick={() =>
+                dispatch({
+                  type: "TOGGLE_ATTENDANCE",
+                  payload: { id: student.id },
+                })
+              }
+            >
+              Mark {student.present ? "Absent" : "Present"}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {/* Summary + reset */}
+      <div style={{ marginTop: 12 }}>
+        <p>
+          Present: <strong>{totalPresent}</strong> / {students.length}
+        </p>
+        <button onClick={() => dispatch({ type: "RESET_DAY" })}>
+          Reset Today
+        </button>
+      </div>
+    </div>
+  );
+}
